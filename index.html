@@ -198,6 +198,50 @@
   .ocr-dup-line{font-size:12px;color:var(--muted);margin-top:4px;font-family:'IBM Plex Mono';}
   .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--amber-dim);border-top-color:var(--amber);border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:-2px;margin-right:6px;}
   @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- pestañas desplazables (5 pestañas) ---------- */
+  nav.tabs{overflow-x:auto;scrollbar-width:none;}
+  nav.tabs::-webkit-scrollbar{display:none;}
+  nav.tabs button{flex:1 0 auto;padding:10px 9px;font-size:12px;}
+
+  /* ---------- tarjetas de mantenimiento / chequeo ---------- */
+  .maint-item .top-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .maint-item .route{font-family:'Space Grotesk';font-weight:600;font-size:14.5px;}
+  .maint-item .meta{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.7;}
+  .maint-item .meta b{color:var(--text);}
+  .maint-item .hobbs{color:var(--amber);font-family:'IBM Plex Mono';font-size:12.5px;}
+  .del2{float:right;background:none;border:none;color:#7a4a48;font-size:11.5px;cursor:pointer;text-decoration:underline;}
+  .chip.ok{background:#12251c;color:#9be3b8;border:1px solid #244a34;}
+  .chip.bad{background:var(--danger-dim);color:#ffb4ae;border:1px solid #5a2a26;}
+  .chip.kind{background:#0c1a26;color:var(--cyan);border:1px solid #1e3a4a;margin-right:6px;}
+
+  /* ---------- buscador ---------- */
+  .searchbar{margin:0 14px 12px;position:relative;}
+  .searchbar .ico{position:absolute;left:12px;top:11px;font-size:14px;opacity:.7;pointer-events:none;}
+  .searchbar input[type=search]{padding-left:36px;}
+  .search-opts{margin-top:6px;}
+  .search-opts label{margin:0;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;}
+  .search-opts input{width:auto;accent-color:var(--amber);}
+  #searchResults{display:none;padding:0 14px;}
+  body.searching #searchResults{display:block;}
+  body.searching .tab-content{display:none !important;}
+  .search-head{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
+  .search-head b{color:var(--amber);}
+
+  /* ---------- fotos adjuntas ---------- */
+  .photo-drop.sm{padding:11px 10px;font-size:13px;}
+  .fotos-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .fotos-row img{width:64px;height:64px;object-fit:cover;border-radius:7px;border:1px solid var(--border);cursor:pointer;background:#0c1220;}
+  .add-foto{font-size:11.5px;background:none;border:1px dashed var(--amber-dim);color:var(--amber);padding:5px 9px;border-radius:7px;cursor:pointer;margin-top:8px;}
+  .add-foto:disabled{opacity:.6;}
+  #lightbox{position:fixed;inset:0;background:rgba(3,5,9,.95);z-index:200;display:none;flex-direction:column;}
+  #lightbox.open{display:flex;}
+  #lightbox .lb-img{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch;padding:8px;}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:6px;}
+  #lightbox .lb-bar{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));align-items:center;flex-wrap:wrap;}
+  #lightbox .lb-info{flex:1 1 100%;font-size:12px;color:var(--muted);}
+  #lightbox .lb-bar button{background:none;border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:12.5px;cursor:pointer;}
+  #lightbox .lb-bar button.danger{color:#ffb4ae;border-color:#5a2a26;}
 </style>
 </head>
 <body>
@@ -245,12 +289,21 @@
 </div>
 <div class="totalhoras">Horas totales del avión (último horómetro): <b id="totalHorasAvion">—</b></div>
 
+<div class="searchbar">
+  <span class="ico">🔎</span>
+  <input type="search" id="q" placeholder="Buscar: batería, aceite, SKUR, chequeo, 2026…" autocomplete="off">
+  <div class="search-opts"><label><input type="checkbox" id="qFotos"> Solo registros con foto</label></div>
+</div>
+
 <nav class="tabs">
   <button class="tab-btn active" data-tab="vuelo">Nuevo vuelo</button>
   <button class="tab-btn" data-tab="historial">Historial</button>
   <button class="tab-btn" data-tab="foto">Foto libro</button>
   <button class="tab-btn" data-tab="mantenimiento">Mantenimiento</button>
+  <button class="tab-btn" data-tab="chequeos">Chequeos</button>
 </nav>
+
+<section id="searchResults"></section>
 
 <!-- NUEVO VUELO -->
 <section class="tab-content active" id="tab-vuelo">
@@ -288,6 +341,11 @@
       <div><label># Aterrizajes</label><input type="number" id="f_aterrizajes" min="0" placeholder="Ej. 1"></div>
       <div><label>Combustible (opcional)</label><input type="number" step="0.1" id="f_combustible" class="mono-field" placeholder="Galones / Lts"></div>
     </div>
+
+    <label>Fotos (opcional)</label>
+    <label class="photo-drop sm" for="f_fotos">📷 Agregar foto(s) del vuelo</label>
+    <input type="file" id="f_fotos" accept="image/*" multiple style="display:none;">
+    <div class="thumbs" id="f_thumbs"></div>
 
     <div class="utc-preview" id="utcPreview">
       <span class="lbl">Salida UTC:</span> — &nbsp;·&nbsp; <span class="lbl">Llegada UTC:</span> — <br>
@@ -338,6 +396,10 @@
     <textarea id="m_accion" placeholder="Ej. Se reemplazó componente, prueba en tierra satisfactoria"></textarea>
     <label>Técnico</label>
     <input type="text" id="m_tecnico" placeholder="Nombre del técnico">
+    <label>Fotos (opcional)</label>
+    <label class="photo-drop sm" for="m_fotos">📷 Agregar foto(s): libro, factura, pieza…</label>
+    <input type="file" id="m_fotos" accept="image/*" multiple style="display:none;">
+    <div class="thumbs" id="m_thumbs"></div>
     <div class="msg" id="mantMsg"></div>
     <button class="primary" id="saveMant">Guardar registro de mantenimiento</button>
   </div>
@@ -345,6 +407,47 @@
   <button class="reset-btn" id="reimportBtn" style="margin-bottom:14px;width:100%;">Recargar histórico (si faltan datos)</button>
   <div id="mantList"></div>
 </section>
+
+<!-- CHEQUEOS DE VUELO -->
+<section class="tab-content" id="tab-chequeos">
+  <div class="card">
+    <h2>Registrar chequeo de vuelo</h2>
+    <div class="grid2">
+      <div><label>Fecha</label><input type="date" id="c_fecha"></div>
+      <div><label>Horas avión (horómetro)</label><input type="number" step="0.1" id="c_horas" class="mono-field" placeholder="Ej. 234.5"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Piloto chequeado</label><input type="text" id="c_piloto" placeholder="Nombre"></div>
+      <div><label>Licencia</label><input type="text" id="c_licencia" class="mono-field" placeholder="Ej. PPA 2843"></div>
+    </div>
+    <label>Evaluador (instructor / inspector)</label>
+    <input type="text" id="c_evaluador" placeholder="Ej. Julio Consuegra, IVA 1886">
+    <label>Resultado</label>
+    <select id="c_resultado"><option>Satisfactorio</option><option>No satisfactorio</option></select>
+    <label>Observaciones</label>
+    <textarea id="c_obs" placeholder="Ej. Chequeo anual ante inspector UAEAC"></textarea>
+    <label>Fotos (opcional)</label>
+    <label class="photo-drop sm" for="c_fotos">📷 Agregar foto(s) del chequeo</label>
+    <input type="file" id="c_fotos" accept="image/*" multiple style="display:none;">
+    <div class="thumbs" id="c_thumbs"></div>
+    <div class="msg" id="cheqMsg"></div>
+    <button class="primary" id="saveCheq">Guardar chequeo</button>
+  </div>
+  <button class="primary" id="pdfCheq" style="margin-bottom:14px;">Generar PDF de chequeos</button>
+  <div id="cheqList"></div>
+</section>
+
+<!-- visor de fotos y selector oculto para adjuntar a registros existentes -->
+<div id="lightbox">
+  <div class="lb-img" id="lbImgWrap"><span class="spinner"></span></div>
+  <div class="lb-bar">
+    <div class="lb-info" id="lbInfo"></div>
+    <button id="lbOpen">Abrir en tamaño completo</button>
+    <button id="lbDel" class="danger">Eliminar foto</button>
+    <button id="lbClose" style="margin-left:auto;">Cerrar</button>
+  </div>
+</div>
+<input type="file" id="attachInput" accept="image/*" multiple style="display:none;">
 
 <footer class="hint">
   Los datos se guardan en la nube (Firebase) y se sincronizan en tiempo real entre todos los que abran esta página. En iPhone, usa "Compartir → Añadir a pantalla de inicio" en Safari para abrir esta página como una app.
@@ -414,6 +517,10 @@ Responde SOLO con JSON válido con esta forma: {"vuelos":[ ... ]} en el orden en
 <script>
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
+const escHTML = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fechaDMY = f => { const m = String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m? `${m[3]}/${m[2]}/${m[1].slice(2)}` : (f||''); };
+// separa chequeos de vuelo del mantenimiento (los registros viejos no tienen "tipo": se deduce del texto)
+const tipoDe = m => m.tipo || (/chequeo|entrenamiento|\beoh\b/i.test(m.reporte||'') ? 'chequeo' : 'mantenimiento');
 
 const DEFAULTS = { matricula:'HJ-521', origen:'SKMD', offset:-5, piloto:'Santiago Rendón', copiloto:'Juan Esteban Saldarriaga' };
 let state = { flights:[], maintenance:[], settings:{ matricula:'', origen:'', offset:-5, acumulado:0, totalHoras:0 } };
@@ -489,7 +596,7 @@ function startRealtimeSync(){
     state.flights = d.flights || [];
     state.maintenance = d.maintenance || [];
     state.settings = Object.assign({}, state.settings, d.settings||{});
-    renderGauge(); renderHistorial(); renderMant();
+    renderAll();
   }, err=>console.error('Sync error:', err));
 }
 async function saveFlights(){ try{ await docRef.set({flights: state.flights}, {merge:true}); }catch(e){ console.error(e); alert('No se pudo guardar en la nube. Revisa tu conexión a internet.'); } }
@@ -590,6 +697,8 @@ $$('.tab-btn').forEach(btn=>{
     $$('.tab-content').forEach(c=>c.classList.remove('active'));
     btn.classList.add('active');
     $('#tab-'+btn.dataset.tab).classList.add('active');
+    // al cambiar de pestaña se cierra la búsqueda
+    if($('#q').value || $('#qFotos').checked){ $('#q').value=''; $('#qFotos').checked=false; renderSearch(); }
   });
 });
 
@@ -632,6 +741,15 @@ $('#saveVuelo').addEventListener('click', async ()=>{
     combustible: combustible!==''? parseFloat(combustible):null,
     notas:''
   };
+  let fotoWarn = '';
+  const fFiles = pickers['f_fotos'] || [];
+  if(fFiles.length){
+    $('#saveVuelo').disabled = true; $('#saveVuelo').textContent = 'Subiendo fotos…';
+    try{ flight.fotoIds = await uploadPhotos(fFiles, {tipo:'vuelo', recordId:String(flight.id), fecha}); }
+    catch(e){ console.error(e); fotoWarn = ' (Las fotos no se pudieron subir; agrégalas luego desde el Historial.)'; }
+    $('#saveVuelo').disabled = false; $('#saveVuelo').textContent = 'Guardar vuelo';
+    clearPicker('f_fotos');
+  }
   state.flights.unshift(flight);
   state.settings.matricula=matricula;
   state.settings.origen=origen;
@@ -639,9 +757,9 @@ $('#saveVuelo').addEventListener('click', async ()=>{
   state.settings.acumulado=(state.settings.acumulado||0)+hDiff;
   state.settings.totalHoras=flight.hobbsFin;
   await saveFlights(); await saveSettings();
-  renderGauge(); renderHistorial();
+  renderAll();
 
-  msg.className='msg ok'; msg.textContent=`Vuelo guardado. Duración UTC ${flight.duracion}, ${hDiff.toFixed(1)} h de horómetro.`;
+  msg.className='msg ok'; msg.textContent=`Vuelo guardado.${flight.duracion? ' Duración UTC '+flight.duracion+',':''} ${hDiff.toFixed(1)} h de horómetro.${fotoWarn}`;
   ['f_fecha','f_destino','f_inicio','f_fin','f_hobbsIni','f_hobbsFin','f_aterrizajes','f_combustible'].forEach(id=>$('#'+id).value='');
   $('#f_fecha').value = new Date().toISOString().slice(0,10);
   $('#f_piloto').value = DEFAULTS.piloto;
@@ -651,27 +769,192 @@ $('#saveVuelo').addEventListener('click', async ()=>{
   updatePreview();
 });
 
+// ---------- fotos adjuntas (Firestore: "fotos" = miniatura + datos, "fotosFull" = imagen completa) ----------
+const fotosCol = db.collection('fotos');
+const fotosFullCol = db.collection('fotosFull');
+const thumbCache = new Map();
+const pickers = {};
+
+function bindPicker(inputId, thumbsId){
+  $('#'+inputId).addEventListener('change', e=>{
+    pickers[inputId] = Array.from(e.target.files||[]);
+    $('#'+thumbsId).innerHTML = pickers[inputId].map(f=>`<img src="${URL.createObjectURL(f)}" alt="foto">`).join('');
+  });
+  pickers[inputId+'__thumbs'] = thumbsId;
+}
+function clearPicker(inputId){
+  pickers[inputId] = [];
+  $('#'+inputId).value = '';
+  $('#'+pickers[inputId+'__thumbs']).innerHTML = '';
+}
+async function compressFit(file, maxSide, quality, maxLen=850000){
+  let s = maxSide, q = quality;
+  for(let i=0;i<6;i++){
+    const b = await compressImage(file, s, q);
+    if(b.length <= maxLen) return b;
+    s = Math.round(s*0.8); q = Math.max(0.5, q-0.08);
+  }
+  throw new Error('La foto es demasiado grande.');
+}
+async function uploadPhotos(files, meta){
+  const ids = [];
+  for(const f of files){
+    const id = 'f'+Date.now()+Math.random().toString(36).slice(2,7);
+    const full = await compressFit(f, 1800, 0.8);
+    const thumb = await compressImage(f, 240, 0.7);
+    const batch = db.batch();
+    batch.set(fotosCol.doc(id), { thumb, tipo:meta.tipo||'', recordId:meta.recordId||'', fecha:meta.fecha||'',
+      creado:new Date().toISOString(), por:(auth.currentUser && auth.currentUser.email)||'' });
+    batch.set(fotosFullCol.doc(id), { data: full });
+    await batch.commit();
+    thumbCache.set(id, thumb);
+    ids.push(id);
+  }
+  return ids;
+}
+async function deletePhotos(ids){
+  for(const id of (ids||[])){
+    try{ await fotosCol.doc(id).delete(); await fotosFullCol.doc(id).delete(); thumbCache.delete(id); }catch(e){ console.error(e); }
+  }
+}
+function fotosHTML(kind, rec){
+  const ids = rec.fotoIds || [];
+  return `<div class="fotos-row">${ids.map(id=>`<img data-foto="${escHTML(id)}" alt="foto">`).join('')}</div>
+    <button class="add-foto" data-attach="${kind}" data-id="${escHTML(rec.id)}">📷 ${ids.length? 'Agregar otra foto' : 'Agregar foto'}</button>`;
+}
+function hydrateFotos(root){
+  root.querySelectorAll('img[data-foto]:not([src])').forEach(async img=>{
+    const id = img.dataset.foto;
+    try{
+      let t = thumbCache.get(id);
+      if(!t){ const s = await fotosCol.doc(id).get(); t = s.exists? s.data().thumb : null; if(t) thumbCache.set(id, t); }
+      if(t) img.src = 'data:image/jpeg;base64,'+t; else img.alt = 'foto no disponible';
+    }catch(e){ console.error(e); }
+  });
+}
+function findRecord(kind, id){
+  const arr = kind==='vuelo'? state.flights : state.maintenance;
+  return arr.find(r=> String(r.id)===String(id));
+}
+function findRecordByFoto(fotoId){
+  let r = state.flights.find(f=> (f.fotoIds||[]).includes(fotoId)); if(r) return {kind:'vuelo', rec:r};
+  r = state.maintenance.find(m=> (m.fotoIds||[]).includes(fotoId)); if(r) return {kind:'mant', rec:r};
+  return null;
+}
+// adjuntar fotos a un registro que ya existe
+let attachTarget = null;
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-attach]'); if(!b) return;
+  attachTarget = { kind:b.dataset.attach, id:b.dataset.id, btn:b };
+  $('#attachInput').value = '';
+  $('#attachInput').click();
+});
+$('#attachInput').addEventListener('change', async e=>{
+  const files = Array.from(e.target.files||[]);
+  if(!files.length || !attachTarget) return;
+  const {kind, id, btn} = attachTarget; attachTarget = null;
+  const rec = findRecord(kind, id);
+  if(!rec){ alert('No se encontró el registro.'); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Subiendo…';
+  try{
+    const ids = await uploadPhotos(files, {tipo: kind==='vuelo'?'vuelo':tipoDe(rec), recordId:String(rec.id), fecha:rec.fecha});
+    rec.fotoIds = (rec.fotoIds||[]).concat(ids);
+    if(kind==='vuelo') await saveFlights(); else await saveMaint();
+    renderAll();
+  }catch(err){ console.error(err); alert('No se pudo subir la foto. Revisa tu conexión.'); btn.disabled=false; btn.textContent='📷 Agregar foto'; }
+});
+
+// ---------- visor de fotos ----------
+let lbCurrent = null, lbBlobUrl = null;
+document.addEventListener('click', e=>{
+  const img = e.target.closest('img[data-foto]'); if(img) openLightbox(img.dataset.foto);
+});
+async function openLightbox(id){
+  lbCurrent = id;
+  $('#lightbox').classList.add('open');
+  $('#lbImgWrap').innerHTML = '<span class="spinner"></span>';
+  const owner = findRecordByFoto(id);
+  $('#lbInfo').textContent = owner ? `${fechaDMY(owner.rec.fecha)} · ${owner.kind==='vuelo'? `Vuelo ${owner.rec.origen} → ${owner.rec.destino}` : (owner.rec.reporte||'').slice(0,90)}` : '';
+  try{
+    const s = await fotosFullCol.doc(id).get();
+    if(lbCurrent!==id) return;
+    if(!s.exists){ $('#lbImgWrap').innerHTML = '<div class="empty">La foto no está disponible.</div>'; return; }
+    const bin = atob(s.data().data), arr = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+    if(lbBlobUrl) URL.revokeObjectURL(lbBlobUrl);
+    lbBlobUrl = URL.createObjectURL(new Blob([arr], {type:'image/jpeg'}));
+    $('#lbImgWrap').innerHTML = `<img src="${lbBlobUrl}" alt="foto">`;
+  }catch(e){ console.error(e); $('#lbImgWrap').innerHTML = '<div class="empty">No se pudo cargar la foto. Revisa tu conexión.</div>'; }
+}
+function closeLightbox(){ $('#lightbox').classList.remove('open'); lbCurrent = null; }
+$('#lbClose').addEventListener('click', closeLightbox);
+$('#lbImgWrap').addEventListener('click', e=>{ if(e.target.id==='lbImgWrap') closeLightbox(); });
+$('#lbOpen').addEventListener('click', ()=>{ if(lbBlobUrl) window.open(lbBlobUrl, '_blank'); });
+$('#lbDel').addEventListener('click', async ()=>{
+  if(!lbCurrent || !confirm('¿Eliminar esta foto? No se puede deshacer.')) return;
+  const id = lbCurrent, owner = findRecordByFoto(id);
+  if(owner){
+    owner.rec.fotoIds = owner.rec.fotoIds.filter(x=> x!==id);
+    if(owner.kind==='vuelo') await saveFlights(); else await saveMaint();
+  }
+  await deletePhotos([id]);
+  closeLightbox(); renderAll();
+});
+
+// ---------- tarjetas (se usan en las pestañas y en la búsqueda) ----------
+function flightItemHTML(f, showDel=true, tag=''){
+  return `<div class="flight-item">
+      ${showDel? `<button class="del" data-id="${escHTML(f.id)}">eliminar</button>`:''}
+      <div class="top-row"><span class="route">${tag}${escHTML(f.origen)} → ${escHTML(f.destino)}</span><span class="date">${escHTML(f.fecha)}</span></div>
+      <div class="meta">
+        <b>${escHTML(f.matricula)}</b> · ${escHTML(f.piloto)}${f.copiloto? ' / '+escHTML(f.copiloto):''}<br>
+        ${f.inicioUTC? `UTC: <span class="utc">${f.inicioUTC} → ${f.finUTC}</span> · Duración <span class="utc">${f.duracion}</span><br>` : `<span class="utc">Hora no registrada</span><br>`}
+        Horómetro: <span class="hobbs">${f.hobbsIni.toFixed(1)} → ${f.hobbsFin.toFixed(1)}</span> = <span class="hobbs">${f.hobbsTotal.toFixed(1)} h</span> · ${f.aterrizajes!=null? f.aterrizajes:'—'} aterrizaje(s)${f.combustible!=null?` · ${f.combustible} combustible`:''}
+        ${f.notas? `<br><span style="color:#c99a4a;font-size:11px;">ⓘ ${escHTML(f.notas)}</span>`:''}
+      </div>
+      ${fotosHTML('vuelo', f)}
+    </div>`;
+}
+function maintItemHTML(m, showDel=true, tag=''){
+  return `<div class="maint-item">
+      ${showDel? `<button class="del2" data-id="${escHTML(m.id)}">eliminar</button>`:''}
+      <div class="top-row"><span class="route">${tag}${escHTML(m.fecha)}</span>${m.horas!=null? `<span class="hobbs">${m.horas.toFixed(1)} h</span>`:''}</div>
+      <div class="meta"><b>Reporte:</b> ${escHTML(m.reporte)}${m.accion? `<br><b>Acción correctiva:</b> ${escHTML(m.accion)}`:''}${m.tecnico? `<br><b>Técnico:</b> ${escHTML(m.tecnico)}`:''}</div>
+      ${fotosHTML('mant', m)}
+    </div>`;
+}
+function cheqItemHTML(m, showDel=true, tag=''){
+  const res = m.resultado || (/satisfactori/i.test(m.reporte||'') && !/no satisfactori/i.test(m.reporte||'') ? 'Satisfactorio' : '');
+  const evaluador = m.evaluador || m.tecnico;
+  return `<div class="maint-item">
+      ${showDel? `<button class="del2" data-id="${escHTML(m.id)}">eliminar</button>`:''}
+      <div class="top-row"><span class="route">${tag}${escHTML(m.fecha)}${m.piloto? ' · '+escHTML(m.piloto):''}</span>${m.horas!=null? `<span class="hobbs">${m.horas.toFixed(1)} h</span>`:''}</div>
+      ${res? `<div style="margin-top:6px;"><span class="chip ${/no/i.test(res)?'bad':'ok'}">${escHTML(res)}</span></div>`:''}
+      <div class="meta">${m.licencia? `<b>Licencia:</b> ${escHTML(m.licencia)}<br>`:''}${m.reporte? `${escHTML(m.reporte)}`:''}${evaluador? `<br><b>Evaluador:</b> ${escHTML(evaluador)}`:''}</div>
+      ${fotosHTML('mant', m)}
+    </div>`;
+}
+function bindDeletes(root){
+  root.querySelectorAll('.del').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('¿Eliminar este vuelo del historial? También se borran sus fotos.')) return;
+    const rec = findRecord('vuelo', b.dataset.id);
+    state.flights = state.flights.filter(f=>String(f.id)!==b.dataset.id);
+    await saveFlights(); if(rec) await deletePhotos(rec.fotoIds); renderAll();
+  }));
+  root.querySelectorAll('.del2').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('¿Eliminar este registro? También se borran sus fotos.')) return;
+    const rec = findRecord('mant', b.dataset.id);
+    state.maintenance = state.maintenance.filter(m=>String(m.id)!==b.dataset.id);
+    await saveMaint(); if(rec) await deletePhotos(rec.fotoIds); renderAll();
+  }));
+}
+
 // ---------- historial ----------
 function renderHistorial(){
   const list=$('#historialList');
   if(state.flights.length===0){ list.innerHTML='<div class="empty">Aún no hay vuelos registrados.</div>'; return; }
-  list.innerHTML = state.flights.map(f=>`
-    <div class="flight-item">
-      <button class="del" data-id="${f.id}">eliminar</button>
-      <div class="top-row"><span class="route">${f.origen} → ${f.destino}</span><span class="date">${f.fecha}</span></div>
-      <div class="meta">
-        <b>${f.matricula}</b> · ${f.piloto}${f.copiloto? ' / '+f.copiloto:''}<br>
-        ${f.inicioUTC? `UTC: <span class="utc">${f.inicioUTC} → ${f.finUTC}</span> · Duración <span class="utc">${f.duracion}</span><br>` : `<span class="utc">Hora no registrada</span><br>`}
-        Horómetro: <span class="hobbs">${f.hobbsIni.toFixed(1)} → ${f.hobbsFin.toFixed(1)}</span> = <span class="hobbs">${f.hobbsTotal.toFixed(1)} h</span> · ${f.aterrizajes!=null? f.aterrizajes:'—'} aterrizaje(s)${f.combustible!=null?` · ${f.combustible} combustible`:''}
-        ${f.notas? `<br><span style="color:#c99a4a;font-size:11px;">ⓘ ${f.notas}</span>`:''}
-      </div>
-    </div>
-  `).join('');
-  $$('.del').forEach(b=>b.addEventListener('click', async ()=>{
-    if(!confirm('¿Eliminar este vuelo del historial?')) return;
-    state.flights = state.flights.filter(f=>String(f.id)!==b.dataset.id);
-    await saveFlights(); renderHistorial();
-  }));
+  list.innerHTML = state.flights.map(f=> flightItemHTML(f)).join('');
+  bindDeletes(list); hydrateFotos(list);
 }
 
 // ---------- mantenimiento ----------
@@ -680,28 +963,99 @@ $('#saveMant').addEventListener('click', async ()=>{
   const fecha=$('#m_fecha').value, horas=$('#m_horas').value;
   const reporte=$('#m_reporte').value.trim(), accion=$('#m_accion').value.trim(), tecnico=$('#m_tecnico').value.trim();
   if(!fecha||!reporte){ msg.className='msg err'; msg.textContent='Completa al menos la fecha y el reporte.'; return; }
-  state.maintenance.unshift({id:Date.now(), fecha, horas: horas? parseFloat(horas):null, reporte, accion, tecnico});
+  const rec = {id:Date.now(), tipo:'mantenimiento', fecha, horas: horas? parseFloat(horas):null, reporte, accion, tecnico};
+  let warn = '';
+  const files = pickers['m_fotos'] || [];
+  if(files.length){
+    $('#saveMant').disabled=true; $('#saveMant').textContent='Subiendo fotos…';
+    try{ rec.fotoIds = await uploadPhotos(files, {tipo:'mantenimiento', recordId:String(rec.id), fecha}); }
+    catch(e){ console.error(e); warn=' Las fotos no se pudieron subir; agrégalas luego desde la lista.'; }
+    $('#saveMant').disabled=false; $('#saveMant').textContent='Guardar registro de mantenimiento';
+    clearPicker('m_fotos');
+  }
+  state.maintenance.unshift(rec);
   await saveMaint();
-  renderMant();
-  msg.className='msg ok'; msg.textContent='Registro de mantenimiento guardado.';
+  renderAll();
+  msg.className='msg ok'; msg.textContent='Registro de mantenimiento guardado.'+warn;
   ['m_fecha','m_horas','m_reporte','m_accion','m_tecnico'].forEach(id=>$('#'+id).value='');
 });
 function renderMant(){
   const list=$('#mantList');
-  if(state.maintenance.length===0){ list.innerHTML='<div class="empty">Sin registros de mantenimiento.</div>'; return; }
-  list.innerHTML = state.maintenance.map(m=>`
-    <div class="maint-item">
-      <button class="del2" data-id="${m.id}">eliminar</button>
-      <div class="top-row"><span class="route">${m.fecha}</span>${m.horas? `<span class="hobbs">${m.horas.toFixed(1)} h</span>`:''}</div>
-      <div class="meta"><b>Reporte:</b> ${m.reporte}${m.accion? `<br><b>Acción correctiva:</b> ${m.accion}`:''}${m.tecnico? `<br><b>Técnico:</b> ${m.tecnico}`:''}</div>
-    </div>
-  `).join('');
-  $$('.del2').forEach(b=>b.addEventListener('click', async ()=>{
-    if(!confirm('¿Eliminar este registro de mantenimiento?')) return;
-    state.maintenance = state.maintenance.filter(m=>String(m.id)!==b.dataset.id);
-    await saveMaint(); renderMant();
-  }));
+  const items = state.maintenance.filter(m=> tipoDe(m)==='mantenimiento');
+  if(items.length===0){ list.innerHTML='<div class="empty">Sin registros de mantenimiento.</div>'; return; }
+  list.innerHTML = items.map(m=> maintItemHTML(m)).join('');
+  bindDeletes(list); hydrateFotos(list);
 }
+
+// ---------- chequeos de vuelo ----------
+$('#saveCheq').addEventListener('click', async ()=>{
+  const msg=$('#cheqMsg');
+  const fecha=$('#c_fecha').value, horas=$('#c_horas').value;
+  const piloto=$('#c_piloto').value.trim(), licencia=$('#c_licencia').value.trim(), evaluador=$('#c_evaluador').value.trim();
+  const resultado=$('#c_resultado').value, obs=$('#c_obs').value.trim();
+  if(!fecha||!piloto){ msg.className='msg err'; msg.textContent='Completa al menos la fecha y el piloto chequeado.'; return; }
+  const rec = {id:Date.now(), tipo:'chequeo', fecha, horas: horas? parseFloat(horas):null, piloto, licencia, evaluador, resultado,
+    reporte: obs || `Chequeo de vuelo a ${piloto}${licencia? ', '+licencia:''}. Resultado ${resultado.toLowerCase()}.`, accion:'', tecnico:''};
+  let warn = '';
+  const files = pickers['c_fotos'] || [];
+  if(files.length){
+    $('#saveCheq').disabled=true; $('#saveCheq').textContent='Subiendo fotos…';
+    try{ rec.fotoIds = await uploadPhotos(files, {tipo:'chequeo', recordId:String(rec.id), fecha}); }
+    catch(e){ console.error(e); warn=' Las fotos no se pudieron subir; agrégalas luego desde la lista.'; }
+    $('#saveCheq').disabled=false; $('#saveCheq').textContent='Guardar chequeo';
+    clearPicker('c_fotos');
+  }
+  state.maintenance.unshift(rec);
+  await saveMaint();
+  renderAll();
+  msg.className='msg ok'; msg.textContent='Chequeo guardado.'+warn;
+  ['c_fecha','c_horas','c_piloto','c_licencia','c_evaluador','c_obs'].forEach(id=>$('#'+id).value='');
+  $('#c_fecha').value = new Date().toISOString().slice(0,10);
+});
+function renderCheq(){
+  const list=$('#cheqList');
+  const items = state.maintenance.filter(m=> tipoDe(m)==='chequeo').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  if(items.length===0){ list.innerHTML='<div class="empty">Sin chequeos registrados.</div>'; return; }
+  list.innerHTML = items.map(m=> cheqItemHTML(m)).join('');
+  bindDeletes(list); hydrateFotos(list);
+}
+
+// ---------- buscador ----------
+const norm = s => String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function searchAll(q, soloFotos){
+  const toks = norm(q).split(/\s+/).filter(Boolean);
+  const items = [];
+  state.flights.forEach(f=> items.push({kind:'vuelo', rec:f,
+    text:['vuelo', f.fecha, fechaDMY(f.fecha), f.matricula, f.origen, f.destino, f.piloto, f.copiloto, f.notas, f.hobbsIni, f.hobbsFin].join(' ')}));
+  state.maintenance.forEach(m=>{
+    const t = tipoDe(m);
+    items.push({kind:t, rec:m,
+      text:[t==='chequeo'?'chequeo de vuelo':'mantenimiento', m.fecha, fechaDMY(m.fecha), m.reporte, m.accion, m.tecnico, m.piloto, m.licencia, m.evaluador, m.resultado, m.horas].join(' ')});
+  });
+  return items
+    .filter(it=> (!soloFotos || (it.rec.fotoIds||[]).length) && toks.every(tk=> norm(it.text).includes(tk)))
+    .sort((a,b)=> (b.rec.fecha||'').localeCompare(a.rec.fecha||''));
+}
+function renderSearch(){
+  const q = $('#q').value.trim(), soloFotos = $('#qFotos').checked;
+  const box = $('#searchResults');
+  if(!q && !soloFotos){ document.body.classList.remove('searching'); box.innerHTML=''; return; }
+  document.body.classList.add('searching');
+  const res = searchAll(q, soloFotos);
+  const conFoto = res.filter(r=> (r.rec.fotoIds||[]).length).length;
+  let html = `<div class="search-head">${res.length? `<b>${res.length}</b> resultado(s)${q? ` para “${escHTML(q)}”`:''} · <b>${conFoto}</b> con foto · el más reciente primero` : `Sin resultados${q? ` para “${escHTML(q)}”`:''}.`}</div>`;
+  html += res.map(r=>{
+    const tag = `<span class="chip kind">${r.kind==='vuelo'?'Vuelo':r.kind==='chequeo'?'Chequeo':'Mantenimiento'}</span>`;
+    return r.kind==='vuelo'? flightItemHTML(r.rec,false,tag) : r.kind==='chequeo'? cheqItemHTML(r.rec,false,tag) : maintItemHTML(r.rec,false,tag);
+  }).join('');
+  box.innerHTML = html;
+  hydrateFotos(box);
+}
+$('#q').addEventListener('input', renderSearch);
+$('#qFotos').addEventListener('change', renderSearch);
+
+function renderAll(){ renderGauge(); renderHistorial(); renderMant(); renderCheq(); renderSearch(); }
+bindPicker('f_fotos','f_thumbs'); bindPicker('m_fotos','m_thumbs'); bindPicker('c_fotos','c_thumbs');
 
 ['f_piloto','f_copiloto'].forEach(id=>{
   document.getElementById(id).addEventListener('focus', e=> e.target.select());
@@ -746,10 +1100,10 @@ $('#xlsxVuelos').addEventListener('click', ()=>{
 });
 
 $('#reimportBtn').addEventListener('click', async ()=>{
-  if(!confirm('Esto va a volver a escribir los 21 vuelos y 6 registros de mantenimiento del histórico en la nube (sin borrar vuelos nuevos que hayas agregado). ¿Continuar?')) return;
+  if(!confirm(`Esto va a volver a escribir los ${SEED_FLIGHTS.length} vuelos y ${SEED_MAINT.length} registros de mantenimiento/chequeos del histórico en la nube (sin borrar lo que hayas agregado ni las fotos). ¿Continuar?`)) return;
   $('#reimportBtn').disabled = true; $('#reimportBtn').textContent = 'Recargando...';
   await importHistorico();
-  renderGauge(); renderHistorial(); renderMant();
+  renderAll();
   $('#reimportBtn').disabled = false; $('#reimportBtn').textContent = 'Recargar histórico (si faltan datos)';
   alert('Histórico recargado correctamente.');
 });
@@ -757,7 +1111,6 @@ $('#reimportBtn').addEventListener('click', async ()=>{
 // ---------- cargar vuelos desde la foto del libro físico ----------
 let ocrFiles = [];
 let ocrRows = [];
-const escHTML = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const numOrNull = v => { if(v===''||v==null) return null; const n = parseFloat(String(v).replace(',','.')); return isNaN(n)? null : n; };
 
 $('#ocrFiles').addEventListener('change', e=>{
@@ -947,18 +1300,25 @@ async function saveOcrFlights(){
       notas: 'Cargado desde foto del libro físico.' + (r.observacion? ' '+r.observacion : '')
     };
   });
+  // guarda la(s) foto(s) de la hoja y las deja ligadas a los vuelos cargados (para buscarlas después)
+  const saveBtn = $('#ocrSave'); if(saveBtn){ saveBtn.disabled = true; saveBtn.innerHTML = '<span class="spinner"></span>Guardando…'; }
+  let hojaWarn = '';
+  try{
+    const hojaIds = await uploadPhotos(ocrFiles, {tipo:'hoja', recordId: nuevos.map(f=>f.id).join(','), fecha: nuevos[0].fecha});
+    nuevos.forEach(f=> f.fotoIds = hojaIds.slice());
+  }catch(e){ console.error(e); hojaWarn = ' (No se pudo guardar la foto de la hoja.)'; }
   state.flights = state.flights.concat(nuevos).sort((a,b)=> (b.fecha||'').localeCompare(a.fecha||'') || (b.hobbsFin||0)-(a.hobbsFin||0));
   state.settings.acumulado = Math.round(((state.settings.acumulado||0) + sumaAcum)*10)/10;
   state.settings.totalHoras = maxFin;
   try{
     await docRef.set({flights: state.flights, settings: state.settings}, {merge:true});
-  }catch(e){ console.error(e); msg.className='msg err'; msg.textContent='No se pudo guardar en la nube. Revisa tu conexión.'; return; }
-  renderGauge(); renderHistorial();
+  }catch(e){ console.error(e); msg.className='msg err'; msg.textContent='No se pudo guardar en la nube. Revisa tu conexión.'; if(saveBtn){ saveBtn.disabled=false; saveBtn.textContent='Reintentar'; } return; }
+  renderAll();
   ocrFiles = []; $('#ocrFiles').value=''; $('#ocrThumbs').innerHTML='';
   $('#ocrAnalyze').disabled = true; $('#ocrAnalyze').style.opacity=.5;
   $('#ocrResults').innerHTML = '';
   const m = $('#ocrMsg'); m.className='msg ok';
-  m.textContent = `Se cargaron ${nuevos.length} vuelo(s): ${nuevos.map(f=>f.fecha).join(', ')}. Ya aparecen en el Historial.`;
+  m.textContent = `Se cargaron ${nuevos.length} vuelo(s): ${nuevos.map(f=>f.fecha).join(', ')}. Ya aparecen en el Historial, con la foto de la hoja.${hojaWarn}`;
 }
 
 // ---------- PDF reports ----------
@@ -1005,14 +1365,15 @@ $('#pdfVuelos').addEventListener('click', ()=>{
 });
 $('#pdfMant').addEventListener('click', ()=>{
   const jsPDF = ensureJsPDF(); if(!jsPDF) return;
-  if(state.maintenance.length===0){ alert('No hay registros de mantenimiento todavía.'); return; }
+  const mantItems = state.maintenance.filter(m=> tipoDe(m)==='mantenimiento');
+  if(mantItems.length===0){ alert('No hay registros de mantenimiento todavía.'); return; }
   const doc = new jsPDF({orientation:'landscape'});
   const matricula = state.settings.matricula || DEFAULTS.matricula;
   doc.setFontSize(14);
   doc.text(`Reporte de Mantenimiento - ${matricula}`, 14, 14);
   doc.setFontSize(9);
   doc.text(`Generado: ${new Date().toLocaleString()}`, 14, 20);
-  const rows = state.maintenance.slice().reverse().map(m=>[
+  const rows = mantItems.slice().sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(m=>[
     m.fecha, m.horas!=null? m.horas.toFixed(1):'-', m.reporte, m.accion||'-', m.tecnico||'-'
   ]);
   doc.autoTable({
@@ -1023,6 +1384,25 @@ $('#pdfMant').addEventListener('click', ()=>{
     headStyles:{fillColor:[26,20,8], textColor:[232,163,61]},
   });
   doc.save(`mantenimiento-${matricula.replace(/\s/g,'')}.pdf`);
+});
+$('#pdfCheq').addEventListener('click', ()=>{
+  const jsPDF = ensureJsPDF(); if(!jsPDF) return;
+  const items = state.maintenance.filter(m=> tipoDe(m)==='chequeo').sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  if(items.length===0){ alert('No hay chequeos registrados todavía.'); return; }
+  const doc = new jsPDF({orientation:'landscape'});
+  const matricula = state.settings.matricula || DEFAULTS.matricula;
+  doc.setFontSize(14);
+  doc.text(`Chequeos de vuelo - ${matricula}`, 14, 14);
+  doc.setFontSize(9);
+  doc.text(`Generado: ${new Date().toLocaleString()}`, 14, 20);
+  doc.autoTable({
+    startY:26,
+    head:[['Fecha','Horas avión','Piloto','Licencia','Evaluador','Resultado','Observaciones']],
+    body: items.map(m=>[m.fecha, m.horas!=null? m.horas.toFixed(1):'-', m.piloto||'-', m.licencia||'-', m.evaluador||m.tecnico||'-', m.resultado||'-', m.reporte||'-']),
+    styles:{fontSize:8,cellPadding:2.5},
+    headStyles:{fillColor:[26,20,8], textColor:[232,163,61]},
+  });
+  doc.save(`chequeos-${matricula.replace(/\s/g,'')}.pdf`);
 });
 
 // ---------- histórico (hojas 01-09 del libro físico HJ-521) ----------
@@ -1064,14 +1444,14 @@ const SEED_FLIGHTS = [
   {fecha:'2026-09-05', piloto:'Juan Esteban Saldarriaga', copiloto:'Santiago Rendón', origen:'SKUR', destino:'SKMD', ini:null, fin:null, hIni:250.9, hFin:252.1, ater:1, notas:'Segundo vuelo del día (regreso).'},
 ];
 const SEED_MAINT = [
-  {fecha:'2024-11-13', horas:null, reporte:'Entrenamiento EOH.', accion:'', tecnico:''},
-  {fecha:'2024-11-29', horas:210, reporte:'Cambio bujías (8).', accion:'', tecnico:''},
-  {fecha:'2025-09-14', horas:230.1, reporte:'Cambio bomba combustible mecánica por tiempo S/N 24.1584; cambio llanta de nariz; cambio sensor presión de aceite.', accion:'', tecnico:''},
-  {fecha:'2025-04-08', horas:225.0, reporte:'Chequeo de vuelo a Santiago Rendón Gaviria, PPA 2843. Resultado satisfactorio.', accion:'', tecnico:'Julio Consuegra, IVA 1886'},
-  {fecha:'2025-10-17', horas:231.3, reporte:'Chequeo de vuelo a Juan Esteban Saldarriaga, PPA 2812, C.C. 98546224, ante inspector UAEAC. Resultado satisfactorio.', accion:'', tecnico:'Cap. Claudia Cárdenas Zárate (UAEAC - Secretaría Seguridad Operacional)'},
-  {fecha:'2025-11-06', horas:234.5, reporte:'Chequeo de vuelo a Santiago Rendón, PPA 2843. Resultado satisfactorio.', accion:'', tecnico:'Julio Consuegra, IVA 1886'},
-  {fecha:'2025-11-22', horas:235.8, reporte:'Cambio de aceite (3 galones Shell Advance 10W50).', accion:'', tecnico:''},
-  {fecha:'2026-02-08', horas:null, reporte:'Cambio de batería 12V.', accion:'', tecnico:''},
+  {tipo:'chequeo', fecha:'2024-11-13', horas:null, reporte:'Entrenamiento EOH.', accion:'', tecnico:''},
+  {tipo:'mantenimiento', fecha:'2024-11-29', horas:210, reporte:'Cambio bujías (8).', accion:'', tecnico:''},
+  {tipo:'mantenimiento', fecha:'2025-09-14', horas:230.1, reporte:'Cambio bomba combustible mecánica por tiempo S/N 24.1584; cambio llanta de nariz; cambio sensor presión de aceite.', accion:'', tecnico:''},
+  {tipo:'chequeo', resultado:'Satisfactorio', fecha:'2025-04-08', horas:225.0, reporte:'Chequeo de vuelo a Santiago Rendón Gaviria, PPA 2843. Resultado satisfactorio.', accion:'', tecnico:'Julio Consuegra, IVA 1886'},
+  {tipo:'chequeo', resultado:'Satisfactorio', fecha:'2025-10-17', horas:231.3, reporte:'Chequeo de vuelo a Juan Esteban Saldarriaga, PPA 2812, C.C. 98546224, ante inspector UAEAC. Resultado satisfactorio.', accion:'', tecnico:'Cap. Claudia Cárdenas Zárate (UAEAC - Secretaría Seguridad Operacional)'},
+  {tipo:'chequeo', resultado:'Satisfactorio', fecha:'2025-11-06', horas:234.5, reporte:'Chequeo de vuelo a Santiago Rendón, PPA 2843. Resultado satisfactorio.', accion:'', tecnico:'Julio Consuegra, IVA 1886'},
+  {tipo:'mantenimiento', fecha:'2025-11-22', horas:235.8, reporte:'Cambio de aceite (3 galones Shell Advance 10W50).', accion:'', tecnico:''},
+  {tipo:'mantenimiento', fecha:'2026-02-08', horas:null, reporte:'Cambio de batería 12V.', accion:'', tecnico:''},
 ];
 async function importHistorico(){
   const flights = SEED_FLIGHTS.map((s,i)=>{
@@ -1092,6 +1472,12 @@ async function importHistorico(){
     };
   });
   const maint = SEED_MAINT.map((m,i)=>({id:'seedm-'+String(i+1).padStart(3,'0'), ...m}));
+
+  // conserva las fotos que se hayan adjuntado a registros del histórico
+  const prevF = new Map((state.flights||[]).map(f=>[String(f.id), f]));
+  const prevM = new Map((state.maintenance||[]).map(m=>[String(m.id), m]));
+  flights.forEach(f=>{ const p = prevF.get(f.id); if(p && p.fotoIds && p.fotoIds.length) f.fotoIds = p.fotoIds; });
+  maint.forEach(m=>{ const p = prevM.get(m.id); if(p && p.fotoIds && p.fotoIds.length) m.fotoIds = p.fotoIds; });
 
   // conserva cualquier vuelo/mantenimiento agregado por los pilotos (id que no empieza con "seed-"/"seedm-")
   const otherFlights = (state.flights||[]).filter(f=> !String(f.id).startsWith('seed-'));
@@ -1129,7 +1515,8 @@ async function startApp(){
   const today = new Date().toISOString().slice(0,10);
   $('#f_fecha').value = today;
   $('#m_fecha').value = today;
-  renderGauge(); renderHistorial(); renderMant(); updatePreview();
+  $('#c_fecha').value = today;
+  renderAll(); updatePreview();
   startRealtimeSync();
 }
 </script>
